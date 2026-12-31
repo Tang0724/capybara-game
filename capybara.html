@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>擺爛卡皮巴拉的早起大作戰</title>
+  <style>
+    :root {
+      --bg-color: #F9F4E8;
+      --card-bg: #FFFDF8;
+      --text-color: #5C4033;
+      --text-muted: #8C6E60;
+      --border-color: #5C4033;
+      --accent-orange: #E99658;
+      --accent-green: #8FB996;
+      --accent-pink: #E8A598;
+      --shadow-color: rgba(92, 64, 51, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text-color);
+      background-color: var(--bg-color);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(233, 150, 88, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(143, 185, 150, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 50% 10%, rgba(232, 165, 152, 0.12) 0%, transparent 35%);
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card-bg);
+      border: 3px solid var(--border-color);
+      border-radius: 28px;
+      padding: 20px 18px 22px;
+      box-shadow: 0 10px 0 var(--shadow-color);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* 數值進度條 */
+    .stats-panel {
+      background: #F4ECDC;
+      border: 2px solid var(--border-color);
+      border-radius: 20px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 14px;
+      background: #FFFDF8;
+      border: 2px solid var(--border-color);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bar-stamina {
+      background: linear-gradient(90deg, #F6BD60, #E99658);
+    }
+
+    .bar-conscience {
+      background: linear-gradient(90deg, #A3C9A8, #73A580);
+    }
+
+    /* 劇情卡片 */
+    .story-card {
+      background: #FFF9EE;
+      border: 2px dashed rgba(92, 64, 51, 0.38);
+      border-radius: 22px;
+      padding: 18px 16px;
+      text-align: center;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+      position: relative;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .story-card.fade-out {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+
+    .time-badge {
+      display: inline-block;
+      background: #5C4033;
+      color: #F9F4E8;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .scene-emoji {
+      font-size: 3.1rem;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      user-select: none;
+      animation: gentleFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .story-text {
+      font-size: 1.02rem;
+      line-height: 1.65;
+      font-weight: 600;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .ending-title {
+      font-size: 1.22rem;
+      font-weight: 800;
+      margin: 4px 0 8px;
+      padding: 4px 14px;
+      background: #F4E2C1;
+      border: 2px solid var(--border-color);
+      border-radius: 14px;
+    }
+
+    .ending-summary {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    /* 數值飄字提示 */
+    .toast-container {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .toast {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 2px solid var(--border-color);
+      background: #FFFDF8;
+      animation: popUp 1.3s ease forwards;
+    }
+
+    .toast.plus { color: #3D7A52; }
+    .toast.minus { color: #C05640; }
+
+    @keyframes popUp {
+      0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+      18% { opacity: 1; transform: translateY(0) scale(1.05); }
+      75% { opacity: 1; transform: translateY(-8px) scale(1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+    }
+
+    /* 選項按鈕 */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #FFFDF8;
+      color: var(--text-color);
+      border: 2.5px solid var(--border-color);
+      border-radius: 18px;
+      padding: 13px 15px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.45;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--border-color);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.12s ease,
+                  background-color 0.15s ease;
+      font-family: inherit;
+    }
+
+    .choice-btn:hover {
+      background: #FBF1DF;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--border-color);
+    }
+
+    .choice-btn:active {
+      transform: translateY(3px) scale(0.985);
+      box-shadow: 0 1px 0 var(--border-color);
+    }
+
+    .choice-btn.restart-btn {
+      text-align: center;
+      background: #E99658;
+      color: #FFFDF8;
+      font-size: 1rem;
+      letter-spacing: 1px;
+    }
+
+    .choice-btn.restart-btn:hover {
+      background: #DF8745;
+    }
+
+    .choice-effect {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .footer-deco {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <main class="game-container">
+    <div class="toast-container" id="toastContainer"></div>
+
+    <header class="header">
+      <h1 class="title">🦫 擺爛卡皮巴拉的早起大作戰</h1>
+      <p class="subtitle">Day 1 ・ 橘子與小烏龜正在見證你的意志力</p>
+    </header>
+
+    <section class="stats-panel" aria-label="狀態數值">
+      <div class="stat-row">
+        <div class="stat-label">
+          <span>🍊 體力值</span>
+          <span id="staminaText">50 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill bar-stamina" id="staminaBar" style="width: 50%;"></div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label">
+          <span>🐢 良心值</span>
+          <span id="conscienceText">80 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill bar-conscience" id="conscienceBar" style="width: 80%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story-card" id="storyCard">
+      <div class="time-badge" id="timeBadge">08:00</div>
+      <div class="scene-emoji" id="sceneEmoji">🦫🐢</div>
+      <div id="endingTitleWrap"></div>
+      <p class="story-text" id="storyText"></p>
+      <div class="ending-summary" id="endingSummary"></div>
+    </section>
+
+    <section class="choices" id="choicesContainer"></section>
+
+    <div class="footer-deco">✨ 溫馨提示：今天能活著就是勝利 🧋</div>
+  </main>
+
+  <script>
+    const INITIAL_STAMINA = 50;
+    const INITIAL_CONSCIENCE = 80;
+
+    let stamina = INITIAL_STAMINA;
+    let conscience = INITIAL_CONSCIENCE;
+    let currentIndex = 0;
+
+    const scenes = [
+      {
+        time: "08:00 ・ 開場",
+        emoji: "🦫🐢⏰",
+        text: "鬧鐘響了，頭頂的小烏龜正在盯著你。",
+        options: [
+          {
+            label: "A. 按掉貪睡，再睡 10 分鐘",
+            effectText: "體力 +10，良心 -15",
+            staminaDelta: 10,
+            conscienceDelta: -15
+          },
+          {
+            label: "B. 驚醒！馬上坐起來",
+            effectText: "體力 -15，良心 +10",
+            staminaDelta: -15,
+            conscienceDelta: 10
+          }
+        ]
+      },
+      {
+        time: "10:30 ・ 第二關",
+        emoji: "📱🧋🥞",
+        text: "你終於打開眼睛，手機跳出外送平台『限時免運』通知。",
+        options: [
+          {
+            label: "A. 點一份早午餐安慰自己",
+            effectText: "體力 +15，良心 -20",
+            staminaDelta: 15,
+            conscienceDelta: -20
+          },
+          {
+            label: "B. 忍住，喝口水裝健康",
+            effectText: "體力 -10，良心 +15",
+            staminaDelta: -10,
+            conscienceDelta: 15
+          }
+        ]
+      },
+      {
+        time: "13:00 ・ 第三關",
+        emoji: "💬☕📚",
+        text: "朋友傳訊息問：『下午要不要去咖啡廳認真讀書？』",
+        options: [
+          {
+            label: "A. 好啊我馬上出門（其實根本還沒刷牙）",
+            effectText: "體力 -20，良心 +20",
+            staminaDelta: -20,
+            conscienceDelta: 20
+          },
+          {
+            label: "B. 抱歉我今天有點不舒服（其實只是想躺著）",
+            effectText: "體力 +10，良心 -25",
+            staminaDelta: 10,
+            conscienceDelta: -25
+          }
+        ]
+      }
+    ];
+
+    const staminaBar = document.getElementById("staminaBar");
+    const conscienceBar = document.getElementById("conscienceBar");
+    const staminaText = document.getElementById("staminaText");
+    const conscienceText = document.getElementById("conscienceText");
+    const storyCard = document.getElementById("storyCard");
+    const timeBadge = document.getElementById("timeBadge");
+    const sceneEmoji = document.getElementById("sceneEmoji");
+    const endingTitleWrap = document.getElementById("endingTitleWrap");
+    const storyText = document.getElementById("storyText");
+    const endingSummary = document.getElementById("endingSummary");
+    const choicesContainer = document.getElementById("choicesContainer");
+    const toastContainer = document.getElementById("toastContainer");
+
+    function clamp(value, min = 0, max = 100) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function updateBars() {
+      stamina = clamp(stamina);
+      conscience = clamp(conscience);
+
+      staminaBar.style.width = `${stamina}%`;
+      conscienceBar.style.width = `${conscience}%`;
+      staminaText.textContent = `${stamina} / 100`;
+      conscienceText.textContent = `${conscience} / 100`;
+    }
+
+    function showToast(label, delta) {
+      if (delta === 0) return;
+      const el = document.createElement("div");
+      el.className = `toast ${delta > 0 ? "plus" : "minus"}`;
+      el.textContent = `${label} ${delta > 0 ? "+" : ""}${delta}`;
+      toastContainer.appendChild(el);
+      setTimeout(() => el.remove(), 1350);
+    }
+
+    function transitionCard(renderFn) {
+      storyCard.classList.add("fade-out");
+      setTimeout(() => {
+        renderFn();
+        storyCard.classList.remove("fade-out");
+      }, 220);
+    }
+
+    function renderScene() {
+      const scene = scenes[currentIndex];
+      timeBadge.textContent = scene.time;
+      sceneEmoji.textContent = scene.emoji;
+      endingTitleWrap.innerHTML = "";
+      storyText.textContent = scene.text;
+      endingSummary.textContent = "";
+
+      choicesContainer.innerHTML = "";
+      scene.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.type = "button";
+        btn.innerHTML = `
+          ${opt.label}
+          <span class="choice-effect">${opt.effectText}</span>
+        `;
+        btn.addEventListener("click", () => {
+          stamina += opt.staminaDelta;
+          conscience += opt.conscienceDelta;
+          updateBars();
+          showToast("🍊 體力", opt.staminaDelta);
+          showToast("🐢 良心", opt.conscienceDelta);
+
+          currentIndex += 1;
+          if (currentIndex < scenes.length) {
+            transitionCard(renderScene);
+          } else {
+            transitionCard(renderEnding);
+          }
+        });
+        choicesContainer.appendChild(btn);
+      });
+    }
+
+    function renderEnding() {
+      let title = "";
+      let emoji = "";
+      let comment = "";
+
+      if (conscience <= 30) {
+        title = "【真・擺爛大師】";
+        emoji = "🦫💤🍊";
+        comment = "你徹底放下焦慮，獲得了內心的平靜。";
+      } else if (conscience >= 80) {
+        title = "【奇蹟的自律者】";
+        emoji = "🦫✨🐢";
+        comment = "雖然靈魂已經快飄走了，但你居然真的出門了！";
+      } else {
+        title = "【普通人的一天】";
+        emoji = "🦫🧋☁️";
+        comment = "半睡半醒、微愧疚、微快樂，這就是人生。";
+      }
+
+      timeBadge.textContent = "DAY 1 ・ 結局判定";
+      sceneEmoji.textContent = emoji;
+      endingTitleWrap.innerHTML = `<div class="ending-title">${title}</div>`;
+      storyText.textContent = comment;
+      endingSummary.textContent = `最終數值：🍊 體力 ${stamina} ／ 🐢 良心 ${conscience}`;
+
+      choicesContainer.innerHTML = "";
+      const restartBtn = document.createElement("button");
+      restartBtn.className = "choice-btn restart-btn";
+      restartBtn.type = "button";
+      restartBtn.textContent = "🔄 再玩一次";
+      restartBtn.addEventListener("click", () => {
+        stamina = INITIAL_STAMINA;
+        conscience = INITIAL_CONSCIENCE;
+        currentIndex = 0;
+        updateBars();
+        transitionCard(renderScene);
+      });
+      choicesContainer.appendChild(restartBtn);
+    }
+
+    // 初始化
+    updateBars();
+    renderScene();
+  </script>
+</body>
+</html>
