@@ -55,6 +55,55 @@
       margin-bottom: 14px;
     }
 
+    /* 主角圓形頭像（標題上方 & 結局卡片共用） */
+    .avatar-wrap {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      border: 3px solid var(--border-color);
+      background: #F4ECDC;
+      box-shadow: 0 5px 12px rgba(92, 64, 51, 0.18);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .avatar-wrap.ending-avatar {
+      width: 88px;
+      height: 88px;
+      margin: 2px auto 10px;
+      animation: gentleFloat 2.8s ease-in-out infinite;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-fallback {
+      font-size: 2.3rem;
+      line-height: 1;
+      display: none;
+      user-select: none;
+    }
+
+    .avatar-wrap.ending-avatar .avatar-fallback {
+      font-size: 2.8rem;
+    }
+
+    .avatar-wrap.is-broken .avatar-img {
+      display: none;
+    }
+
+    .avatar-wrap.is-broken .avatar-fallback {
+      display: block;
+    }
+
     .title {
       font-size: 1.25rem;
       font-weight: 800;
@@ -175,13 +224,17 @@
     }
 
     .ending-title {
-      font-size: 1.22rem;
+      font-size: 1.15rem;
       font-weight: 800;
       margin: 4px 0 8px;
-      padding: 4px 14px;
+      padding: 5px 14px;
       background: #F4E2C1;
       border: 2px solid var(--border-color);
       border-radius: 14px;
+    }
+
+    .ending-title.secret {
+      background: #DCEAD9;
     }
 
     .ending-summary {
@@ -230,6 +283,12 @@
       gap: 11px;
     }
 
+    .ending-actions {
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+    }
+
     .choice-btn {
       width: 100%;
       text-align: left;
@@ -264,12 +323,44 @@
       text-align: center;
       background: #E99658;
       color: #FFFDF8;
-      font-size: 1rem;
-      letter-spacing: 1px;
+      font-size: 0.92rem;
+      padding: 12px 10px;
+      flex: 1;
     }
 
     .choice-btn.restart-btn:hover {
       background: #DF8745;
+    }
+
+    .choice-btn.copy-btn {
+      text-align: center;
+      background: #8FB996;
+      color: #FFFDF8;
+      font-size: 0.92rem;
+      padding: 12px 10px;
+      flex: 1.25;
+    }
+
+    .choice-btn.copy-btn:hover {
+      background: #7FA986;
+    }
+
+    .copy-feedback {
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #3D7A52;
+      background: #EAF4EB;
+      border: 2px solid #8FB996;
+      border-radius: 14px;
+      padding: 7px 10px;
+      margin-top: 2px;
+      animation: popUpIn 0.25s ease;
+    }
+
+    @keyframes popUpIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .choice-effect {
@@ -294,7 +385,16 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <header class="header">
-      <h1 class="title">🦫 擺爛卡皮巴拉的早起大作戰</h1>
+      <div class="avatar-wrap" id="headerAvatar">
+        <img
+          src="capy.png"
+          alt="擺爛卡皮巴拉"
+          class="avatar-img"
+          onerror="this.parentElement.classList.add('is-broken')"
+        />
+        <span class="avatar-fallback" aria-hidden="true">🦫</span>
+      </div>
+      <h1 class="title">擺爛卡皮巴拉的早起大作戰</h1>
       <p class="subtitle">Day 1 ・ 橘子與小烏龜正在見證你的意志力</p>
     </header>
 
@@ -321,7 +421,7 @@
 
     <section class="story-card" id="storyCard">
       <div class="time-badge" id="timeBadge">08:00</div>
-      <div class="scene-emoji" id="sceneEmoji">🦫🐢</div>
+      <div id="sceneVisual"></div>
       <div id="endingTitleWrap"></div>
       <p class="story-text" id="storyText"></p>
       <div class="ending-summary" id="endingSummary"></div>
@@ -335,10 +435,14 @@
   <script>
     const INITIAL_STAMINA = 50;
     const INITIAL_CONSCIENCE = 80;
+    const IDLE_TIMEOUT_MS = 15000;
+    const GAME_URL = "https://tang0724.github.io/capybara-game/";
 
     let stamina = INITIAL_STAMINA;
     let conscience = INITIAL_CONSCIENCE;
     let currentIndex = 0;
+    let idleTimer = null;
+    let isEnding = false;
 
     const scenes = [
       {
@@ -406,7 +510,7 @@
     const conscienceText = document.getElementById("conscienceText");
     const storyCard = document.getElementById("storyCard");
     const timeBadge = document.getElementById("timeBadge");
-    const sceneEmoji = document.getElementById("sceneEmoji");
+    const sceneVisual = document.getElementById("sceneVisual");
     const endingTitleWrap = document.getElementById("endingTitleWrap");
     const storyText = document.getElementById("storyText");
     const endingSummary = document.getElementById("endingSummary");
@@ -436,6 +540,22 @@
       setTimeout(() => el.remove(), 1350);
     }
 
+    function clearIdleTimer() {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    }
+
+    function startIdleTimer() {
+      clearIdleTimer();
+      idleTimer = setTimeout(() => {
+        if (!isEnding) {
+          transitionCard(() => renderEnding("turtle-takeover"));
+        }
+      }, IDLE_TIMEOUT_MS);
+    }
+
     function transitionCard(renderFn) {
       storyCard.classList.add("fade-out");
       setTimeout(() => {
@@ -444,10 +564,48 @@
       }, 220);
     }
 
+    function createEndingAvatarHTML() {
+      return `
+        <div class="avatar-wrap ending-avatar">
+          <img
+            src="capy.png"
+            alt="擺爛卡皮巴拉"
+            class="avatar-img"
+            onerror="this.parentElement.classList.add('is-broken')"
+          />
+          <span class="avatar-fallback" aria-hidden="true">🦫</span>
+        </div>
+      `;
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise((resolve, reject) => {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        try {
+          const ok = document.execCommand("copy");
+          document.body.removeChild(textarea);
+          ok ? resolve() : reject(new Error("copy failed"));
+        } catch (err) {
+          document.body.removeChild(textarea);
+          reject(err);
+        }
+      });
+    }
+
     function renderScene() {
+      isEnding = false;
       const scene = scenes[currentIndex];
       timeBadge.textContent = scene.time;
-      sceneEmoji.textContent = scene.emoji;
+      sceneVisual.innerHTML = `<div class="scene-emoji">${scene.emoji}</div>`;
       endingTitleWrap.innerHTML = "";
       storyText.textContent = scene.text;
       endingSummary.textContent = "";
@@ -462,6 +620,7 @@
           <span class="choice-effect">${opt.effectText}</span>
         `;
         btn.addEventListener("click", () => {
+          clearIdleTimer();
           stamina += opt.staminaDelta;
           conscience += opt.conscienceDelta;
           updateBars();
@@ -472,39 +631,54 @@
           if (currentIndex < scenes.length) {
             transitionCard(renderScene);
           } else {
-            transitionCard(renderEnding);
+            transitionCard(() => renderEnding("normal"));
           }
         });
         choicesContainer.appendChild(btn);
       });
+
+      startIdleTimer();
     }
 
-    function renderEnding() {
-      let title = "";
-      let emoji = "";
-      let comment = "";
+    function renderEnding(mode) {
+      isEnding = true;
+      clearIdleTimer();
 
-      if (conscience <= 30) {
+      let title = "";
+      let shareTitle = "";
+      let comment = "";
+      let isSecret = false;
+
+      if (mode === "turtle-takeover") {
+        title = "【隱藏結局：小烏龜接管人生】";
+        shareTitle = "隱藏結局：小烏龜接管人生";
+        comment = "你連按按鈕都懶得按，頭頂的小烏龜終於受不了，自己幫你把今天的待辦事項全部處理完了。你贏得了真正的躺平。";
+        isSecret = true;
+      } else if (conscience <= 30) {
         title = "【真・擺爛大師】";
-        emoji = "🦫💤🍊";
+        shareTitle = "真・擺爛大師";
         comment = "你徹底放下焦慮，獲得了內心的平靜。";
       } else if (conscience >= 80) {
         title = "【奇蹟的自律者】";
-        emoji = "🦫✨🐢";
+        shareTitle = "奇蹟的自律者";
         comment = "雖然靈魂已經快飄走了，但你居然真的出門了！";
       } else {
         title = "【普通人的一天】";
-        emoji = "🦫🧋☁️";
+        shareTitle = "普通人的一天";
         comment = "半睡半醒、微愧疚、微快樂，這就是人生。";
       }
 
-      timeBadge.textContent = "DAY 1 ・ 結局判定";
-      sceneEmoji.textContent = emoji;
-      endingTitleWrap.innerHTML = `<div class="ending-title">${title}</div>`;
+      timeBadge.textContent = isSecret ? "隱藏彩蛋 ・ 結局判定" : "DAY 1 ・ 結局判定";
+      sceneVisual.innerHTML = createEndingAvatarHTML();
+      endingTitleWrap.innerHTML = `<div class="ending-title${isSecret ? " secret" : ""}">${title}</div>`;
       storyText.textContent = comment;
       endingSummary.textContent = `最終數值：🍊 體力 ${stamina} ／ 🐢 良心 ${conscience}`;
 
       choicesContainer.innerHTML = "";
+
+      const actionRow = document.createElement("div");
+      actionRow.className = "ending-actions";
+
       const restartBtn = document.createElement("button");
       restartBtn.className = "choice-btn restart-btn";
       restartBtn.type = "button";
@@ -516,7 +690,33 @@
         updateBars();
         transitionCard(renderScene);
       });
-      choicesContainer.appendChild(restartBtn);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "choice-btn copy-btn";
+      copyBtn.type = "button";
+      copyBtn.textContent = "📋 複製我的結局去曬！";
+
+      const feedback = document.createElement("div");
+      feedback.className = "copy-feedback";
+      feedback.style.display = "none";
+
+      copyBtn.addEventListener("click", () => {
+        const shareText = `我在《擺爛卡皮巴拉的早起大作戰》打出了【${shareTitle}】！（體力 ${stamina} / 良心 ${conscience}）你能撐到出門嗎？ ${GAME_URL}`;
+        copyToClipboard(shareText)
+          .then(() => {
+            feedback.textContent = "已複製！快去 Threads 留言區貼上吧 🦫";
+            feedback.style.display = "block";
+          })
+          .catch(() => {
+            feedback.textContent = "複製失敗，請手動選取分享文字 🦫";
+            feedback.style.display = "block";
+          });
+      });
+
+      actionRow.appendChild(restartBtn);
+      actionRow.appendChild(copyBtn);
+      choicesContainer.appendChild(actionRow);
+      choicesContainer.appendChild(feedback);
     }
 
     // 初始化
